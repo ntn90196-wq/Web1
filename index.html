@@ -1,0 +1,83 @@
+<!doctype html>
+<html lang="vi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>TruyendichAI</title>
+<link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;800&family=Literata:wght@400;600&display=swap" rel="stylesheet">
+<style>
+:root{--bg:#f6f7fb;--card:#fff;--ink:#171a2b;--mut:#646a82;--acc:#4b3fd6;--line:#e1e3ee;color-scheme:light}
+.dark{--bg:#12131d;--card:#1b1d2b;--ink:#e8e9f3;--mut:#9a9fb8;--acc:#9d94ff;--line:#2c2f43;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Be Vietnam Pro",system-ui,sans-serif}
+a{color:inherit;text-decoration:none}
+.wrap{max-width:1000px;margin:auto;padding:0 20px}
+header{border-bottom:1px solid var(--line)}
+header .wrap{display:flex;justify-content:space-between;align-items:center;height:64px}
+.logo{font-weight:800;font-size:1.25rem}
+button,input,.btn{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px 14px}
+button,.btn{cursor:pointer}
+.primary{background:var(--acc);border-color:var(--acc);color:var(--bg);font-weight:600}
+h1{font-size:clamp(1.8rem,5vw,2.6rem);line-height:1.2;margin:36px 0 16px}
+input{width:100%;max-width:420px}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:24px;margin:28px 0 48px}
+.bia{aspect-ratio:2/3;border-radius:4px 12px 12px 4px;padding:18px 14px;color:#fff;font:600 1.3rem/1.35 Literata,serif;border-left:6px solid #0004}
+.grid small,.mut{color:var(--mut)}
+.grid b{display:block;margin-top:10px;line-height:1.35}
+.chitiet{display:flex;gap:28px;flex-wrap:wrap;margin-top:32px}
+.chitiet .bia{width:200px}
+.chitiet>div:last-child{flex:1;min-width:240px}
+ol{padding:0;list-style:none;margin:32px 0}
+ol a{display:block;padding:14px 4px;border-bottom:1px solid var(--line)}
+a:hover b,ol a:hover{color:var(--acc)}
+article{max-width:680px;margin:32px auto;font:var(--co,19px)/1.85 Literata,serif}
+article p{white-space:pre-line}
+.thanh{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin:24px 0 48px}
+</style>
+</head>
+<body>
+<header><div class="wrap"><a class="logo" href="#">TruyendichAI</a><button id="toi">Đổi nền sáng/tối</button></div></header>
+<main class="wrap" id="app"></main>
+<script src="truyen.js"></script>
+<script>
+const app=document.getElementById('app');
+const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const luu=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v)}catch(e){}};
+const bia=t=>`<div class="bia" style="background:linear-gradient(160deg,${t.bia[0]},${t.bia[1]})">${esc(t.ten)}</div>`;
+
+function trangChu(){
+  app.innerHTML='<h1>Hôm nay đọc gì?</h1><input id="tim" placeholder="Tìm theo tên hoặc thể loại" aria-label="Tìm truyện"><div class="grid" id="ds"></div>';
+  const loc=q=>{
+    const kq=TRUYEN.filter(t=>(t.ten+' '+t.theLoai).toLowerCase().includes(q.toLowerCase()));
+    document.getElementById('ds').innerHTML=kq.map(t=>`<a href="#${t.id}">${bia(t)}<b>${esc(t.ten)}</b><small>${esc(t.theLoai)}, ${t.chuong.length} chương</small></a>`).join('')||'<p class="mut">Không tìm thấy truyện. Thử từ khác.</p>';
+  };
+  document.getElementById('tim').oninput=e=>loc(e.target.value);
+  loc('');
+}
+function trangTruyen(t){
+  const doDang=luu('doc:'+t.id);
+  app.innerHTML=`<div class="chitiet">${bia(t)}<div><h1 style="margin-top:0">${esc(t.ten)}</h1><p class="mut">${esc(t.tacGia)}, ${esc(t.theLoai)}</p><p>${esc(t.moTa)}</p><a class="btn primary" href="#${t.id}/${doDang||1}">${doDang?'Đọc tiếp chương '+doDang:'Đọc từ đầu'}</a></div></div>
+  <ol>${t.chuong.map((c,i)=>`<li><a href="#${t.id}/${i+1}">Chương ${i+1}: ${esc(c.ten)}</a></li>`).join('')}</ol>`;
+}
+function trangChuong(t,n){
+  const c=t.chuong[n-1]; luu('doc:'+t.id,n);
+  const nut=(so,chu)=>t.chuong[so-1]?`<a class="btn" href="#${t.id}/${so}">${chu}</a>`:'';
+  app.innerHTML=`<article><a class="mut" href="#${t.id}">${esc(t.ten)}</a><h2>Chương ${n}: ${esc(c.ten)}</h2><p>${esc(c.noiDung)}</p></article>
+  <div class="thanh">${nut(n-1,'Chương trước')}<button data-co="-1">Chữ nhỏ hơn</button><button data-co="1">Chữ to hơn</button>${nut(n+1,'Chương sau')}</div>`;
+}
+let co=+luu('co')||19;
+const datCo=()=>document.documentElement.style.setProperty('--co',co+'px');
+app.onclick=e=>{const d=+e.target.dataset.co;if(d){co=Math.min(28,Math.max(15,co+d));datCo();luu('co',co)}};
+function ve(){
+  const [id,so]=location.hash.slice(1).split('/');
+  const t=TRUYEN.find(x=>x.id===id);
+  if(!t)trangChu();else if(t.chuong[so-1])trangChuong(t,+so);else trangTruyen(t);
+  scrollTo(0,0);
+}
+const root=document.documentElement;
+root.classList.toggle('dark',luu('nen')?luu('nen')==='dark':matchMedia('(prefers-color-scheme: dark)').matches);
+document.getElementById('toi').onclick=()=>luu('nen',root.classList.toggle('dark')?'dark':'light');
+onhashchange=ve; datCo(); ve();
+</script>
+</body>
+</html>
