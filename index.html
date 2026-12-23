@@ -1,83 +1,117 @@
 <!doctype html>
 <html lang="vi">
 <head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width,initial-scale=1">
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>TruyendichAI</title>
 <link href="https://fonts.googleapis.com/css2?family=Be+Vietnam+Pro:wght@400;600;800&family=Literata:wght@400;600&display=swap" rel="stylesheet">
 <style>
-:root{--bg:#f6f7fb;--card:#fff;--ink:#171a2b;--mut:#646a82;--acc:#4b3fd6;--line:#e1e3ee;color-scheme:light}
-.dark{--bg:#12131d;--card:#1b1d2b;--ink:#e8e9f3;--mut:#9a9fb8;--acc:#9d94ff;--line:#2c2f43;color-scheme:dark}
+:root{--bg:#f6f7fb;--card:#fff;--ink:#171a2b;--mut:#646a82;--acc:#4b3fd6;--line:#e1e3ee}
+@media(prefers-color-scheme:dark){:root{--bg:#12131d;--card:#1b1d2b;--ink:#e8e9f3;--mut:#9a9fb8;--acc:#9d94ff;--line:#2c2f43;color-scheme:dark}}
 *{box-sizing:border-box}
 body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Be Vietnam Pro",system-ui,sans-serif}
 a{color:inherit;text-decoration:none}
-.wrap{max-width:1000px;margin:auto;padding:0 20px}
-header{border-bottom:1px solid var(--line)}
-header .wrap{display:flex;justify-content:space-between;align-items:center;height:64px}
-.logo{font-weight:800;font-size:1.25rem}
-button,input,.btn{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px 14px}
-button,.btn{cursor:pointer}
+main,header{max-width:960px;margin:auto;padding:0 20px}
+header{display:flex;gap:10px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding-top:14px;padding-bottom:14px}
+.logo{font-weight:800;font-size:1.3rem}
+button,input,textarea,.btn{font:inherit;color:var(--ink);background:var(--card);border:1px solid var(--line);border-radius:8px;padding:8px 14px}
+button,.btn{cursor:pointer;transition:transform .15s}
+button:active{transform:scale(.94)}
 .primary{background:var(--acc);border-color:var(--acc);color:var(--bg);font-weight:600}
-h1{font-size:clamp(1.8rem,5vw,2.6rem);line-height:1.2;margin:36px 0 16px}
-input{width:100%;max-width:420px}
-.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:24px;margin:28px 0 48px}
-.bia{aspect-ratio:2/3;border-radius:4px 12px 12px 4px;padding:18px 14px;color:#fff;font:600 1.3rem/1.35 Literata,serif;border-left:6px solid #0004}
-.grid small,.mut{color:var(--mut)}
-.grid b{display:block;margin-top:10px;line-height:1.35}
-.chitiet{display:flex;gap:28px;flex-wrap:wrap;margin-top:32px}
-.chitiet .bia{width:200px}
-.chitiet>div:last-child{flex:1;min-width:240px}
-ol{padding:0;list-style:none;margin:32px 0}
-ol a{display:block;padding:14px 4px;border-bottom:1px solid var(--line)}
-a:hover b,ol a:hover{color:var(--acc)}
-article{max-width:680px;margin:32px auto;font:var(--co,19px)/1.85 Literata,serif}
-article p{white-space:pre-line}
-.thanh{display:flex;gap:8px;flex-wrap:wrap;justify-content:center;margin:24px 0 48px}
+input,textarea{width:100%;margin:6px 0}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(150px,1fr));gap:24px;margin:24px 0;perspective:900px}
+.the{animation:len .5s both;animation-delay:calc(var(--i)*70ms)}
+.bia{aspect-ratio:2/3;border-radius:4px 12px 12px 4px;border-left:6px solid #0004;padding:16px;color:#fff;font:600 1.25rem/1.35 Literata,serif;overflow:hidden;transition:transform .35s,box-shadow .35s;transform-origin:left}
+.the:hover .bia{transform:rotateY(-18deg);box-shadow:14px 10px 24px #0005}
+.mut{color:var(--mut)}
+#app{animation:len .35s}
+.doc{font:19px/1.85 Literata,serif;white-space:pre-line;max-width:680px}
+ol a{display:block;padding:10px 0;border-bottom:1px solid var(--line)}
+.bl{border-top:1px solid var(--line);padding:12px 0;animation:len .35s}
+.tl{margin-left:32px}
+.bl p{margin:4px 0;white-space:pre-line}
+.tim{animation:dap .45s}
+@keyframes len{from{opacity:0;transform:translateY(14px)}}
+@keyframes dap{50%{transform:scale(1.25)}}
+@media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
 </style>
 </head>
 <body>
-<header><div class="wrap"><a class="logo" href="#">TruyendichAI</a><button id="toi">Đổi nền sáng/tối</button></div></header>
-<main class="wrap" id="app"></main>
-<script src="truyen.js"></script>
+<header><a class="logo" href="#">TruyendichAI</a><nav id="nav"></nav></header>
+<main id="app"></main>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script>
-const app=document.getElementById('app');
-const esc=s=>String(s).replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
-const luu=(k,v)=>{try{if(v===undefined)return localStorage.getItem(k);localStorage.setItem(k,v)}catch(e){}};
-const bia=t=>`<div class="bia" style="background:linear-gradient(160deg,${t.bia[0]},${t.bia[1]})">${esc(t.ten)}</div>`;
+// Dán 2 giá trị lấy từ Supabase: Project Settings → API
+const URL_SB='https://fysldkvlzzbowlpowkbz.supabase.co';
+const KEY_SB='sb_publishable_y0edwYCzwIcvewcGR6dQWQ_AjMgm_AK';   // khóa sb_publishable_..., KHÔNG dùng sb_secret_
 
-function trangChu(){
-  app.innerHTML='<h1>Hôm nay đọc gì?</h1><input id="tim" placeholder="Tìm theo tên hoặc thể loại" aria-label="Tìm truyện"><div class="grid" id="ds"></div>';
-  const loc=q=>{
-    const kq=TRUYEN.filter(t=>(t.ten+' '+t.theLoai).toLowerCase().includes(q.toLowerCase()));
-    document.getElementById('ds').innerHTML=kq.map(t=>`<a href="#${t.id}">${bia(t)}<b>${esc(t.ten)}</b><small>${esc(t.theLoai)}, ${t.chuong.length} chương</small></a>`).join('')||'<p class="mut">Không tìm thấy truyện. Thử từ khác.</p>';
+const $=s=>document.querySelector(s), app=$('#app');
+const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
+const sb=URL_SB.startsWith('http')?supabase.createClient(URL_SB,KEY_SB):null;
+let me=null, admin=false, luot=0;
+const bia=t=>`<div class="bia" style="background:linear-gradient(160deg,hsl(${t.id*67%360} 55% 25%),hsl(${t.id*67%360+40} 60% 55%))">${esc(t.ten)}</div>`;
+const ok=r=>{if(r.error){alert('Không thực hiện được: '+r.error.message);throw r.error}return r.data};
+const canDN=()=>{if(!me)location.hash='tk';return !me};
+
+async function ve(){
+  const lan=++luot;
+  const [trang,id,so]=location.hash.slice(1).split('/');
+  $('#nav').innerHTML=`<a class="btn primary" href="#dang">Đăng truyện</a> ${me?'<button id="ra">Đăng xuất</button>':'<a class="btn" href="#tk">Đăng nhập</a>'}`;
+  if(me)$('#ra').onclick=()=>sb.auth.signOut();
+  const hien=h=>{if(lan!==luot)return false;app.innerHTML=h;app.style.animation='none';app.offsetWidth;app.style.animation='';return true};
+  if(trang==='tk')return taiKhoan(hien);
+  if(trang==='dang'){if(!canDN())dangTruyen(hien);return}
+  if(trang==='t')return xemTruyen(hien,+id,+so);
+  const ds=ok(await sb.from('truyen').select('*,thich(user_id),chuong(id)').order('created_at',{ascending:false}).limit(100));
+  if(!hien('<h1>Hôm nay đọc gì?</h1><input id="q" placeholder="Tìm theo tên hoặc thể loại"><div class="grid" id="ds"></div>'))return;
+  const loc=q=>$('#ds').innerHTML=ds.filter(t=>(t.ten+t.the_loai).toLowerCase().includes(q.toLowerCase())).map((t,i)=>`<a class="the" style="--i:${Math.min(i,10)}" href="#t/${t.id}">${bia(t)}<b>${esc(t.ten)}</b><div class="mut">♥ ${t.thich.length}, ${t.chuong.length} chương</div></a>`).join('')||'<p class="mut">Chưa có truyện nào. Hãy đăng truyện đầu tiên.</p>';
+  $('#q').oninput=e=>loc(e.target.value); loc('');
+}
+function taiKhoan(hien){
+  hien('<h1>Tài khoản</h1><form id="f"><input name="ten" placeholder="Tên hiển thị (khi đăng ký)" maxlength="40"><input name="email" type="email" placeholder="Email" required><input name="password" type="password" placeholder="Mật khẩu (ít nhất 6 ký tự)" minlength="6" required><button class="primary" value="vao">Đăng nhập</button> <button value="moi">Đăng ký</button></form>');
+  $('#f').onsubmit=async e=>{e.preventDefault();
+    const {ten,email,password}=Object.fromEntries(new FormData(e.target));
+    const d=ok(e.submitter.value==='moi'?await sb.auth.signUp({email,password,options:{data:{ten},emailRedirectTo:location.href.split('#')[0]}}):await sb.auth.signInWithPassword({email,password}));
+    if(d.session)location.hash='';else alert('Hãy mở email để xác nhận tài khoản.');
   };
-  document.getElementById('tim').oninput=e=>loc(e.target.value);
-  loc('');
 }
-function trangTruyen(t){
-  const doDang=luu('doc:'+t.id);
-  app.innerHTML=`<div class="chitiet">${bia(t)}<div><h1 style="margin-top:0">${esc(t.ten)}</h1><p class="mut">${esc(t.tacGia)}, ${esc(t.theLoai)}</p><p>${esc(t.moTa)}</p><a class="btn primary" href="#${t.id}/${doDang||1}">${doDang?'Đọc tiếp chương '+doDang:'Đọc từ đầu'}</a></div></div>
-  <ol>${t.chuong.map((c,i)=>`<li><a href="#${t.id}/${i+1}">Chương ${i+1}: ${esc(c.ten)}</a></li>`).join('')}</ol>`;
+function dangTruyen(hien){
+  hien('<h1>Đăng truyện</h1><form id="f"><input name="ten" placeholder="Tên truyện" maxlength="120" required><input name="the_loai" placeholder="Thể loại" maxlength="40"><textarea name="mo_ta" placeholder="Giới thiệu" maxlength="1000" rows="4"></textarea><button class="primary">Đăng truyện</button></form>');
+  $('#f').onsubmit=async e=>{e.preventDefault();e.submitter.disabled=true;
+    const t=ok(await sb.from('truyen').insert(Object.fromEntries(new FormData(e.target))).select().single());
+    location.hash='t/'+t.id;
+  };
 }
-function trangChuong(t,n){
-  const c=t.chuong[n-1]; luu('doc:'+t.id,n);
-  const nut=(so,chu)=>t.chuong[so-1]?`<a class="btn" href="#${t.id}/${so}">${chu}</a>`:'';
-  app.innerHTML=`<article><a class="mut" href="#${t.id}">${esc(t.ten)}</a><h2>Chương ${n}: ${esc(c.ten)}</h2><p>${esc(c.noiDung)}</p></article>
-  <div class="thanh">${nut(n-1,'Chương trước')}<button data-co="-1">Chữ nhỏ hơn</button><button data-co="1">Chữ to hơn</button>${nut(n+1,'Chương sau')}</div>`;
+async function xemTruyen(hien,id,so){
+  const t=ok(await sb.from('truyen').select('*,profiles(ten),thich(user_id)').eq('id',id).single());
+  const ch=ok(await sb.from('chuong').select().eq('truyen_id',id).order('id'));
+  const c=ch[so-1];
+  if(c){hien(`<a class="mut" href="#t/${id}">${esc(t.ten)}</a><h2>Chương ${so}: ${esc(c.ten)}</h2><div class="doc">${esc(c.noi_dung)}</div><p>${so>1?`<a class="btn" href="#t/${id}/${so-1}">Chương trước</a> `:''}${ch[so]?`<a class="btn" href="#t/${id}/${so+1}">Chương sau</a>`:''}</p>`);scrollTo(0,0);return}
+  const bl=ok(await sb.from('binh_luan').select('*,profiles(ten)').eq('truyen_id',id).order('id'));
+  const da=me&&t.thich.some(x=>x.user_id===me.id), chu=me&&t.user_id===me.id;
+  const mot=(b,con)=>`<div class="bl ${con?'tl':''}"><b>${esc(b.profiles.ten)}</b><p>${esc(b.noi_dung)}</p>${con?'':`<button data-tl="${b.id}">Trả lời</button> `}${admin||me?.id===b.user_id?`<button data-xoa="${b.id}">Xóa</button>`:''}</div>`;
+  if(!hien(`<h1>${esc(t.ten)}</h1><p class="mut">Người đăng: ${esc(t.profiles.ten)}. ${esc(t.the_loai)}</p><p>${esc(t.mo_ta)}</p>
+  <button id="like" class="${da?'primary':''}">♥ Thích (${t.thich.length})</button> <button id="chiase">Chép link</button> ${chu||admin?'<button id="xt">Xóa truyện</button>':''}
+  <ol>${ch.map((c,i)=>`<li><a href="#t/${id}/${i+1}">${esc(c.ten)}</a></li>`).join('')}</ol>
+  ${chu?'<form id="fc"><h3>Thêm chương</h3><input name="ten" placeholder="Tên chương" maxlength="150" required><textarea name="noi_dung" rows="10" placeholder="Nội dung" maxlength="60000" required></textarea><button class="primary">Đăng chương</button></form>':''}
+  <h3>Bình luận (${bl.length})</h3><form id="fb"><p class="mut" id="dang_tl"></p><textarea name="noi_dung" maxlength="1000" placeholder="Viết bình luận" required></textarea><button class="primary">Gửi</button></form>
+  ${bl.filter(b=>!b.cha).map(b=>mot(b)+bl.filter(r=>r.cha===b.id).map(r=>mot(r,1)).join('')).join('')}`))return;
+  let cha=null;
+  $('#like').onclick=async e=>{if(canDN())return;e.target.disabled=true;e.target.classList.add('tim');
+    ok(da?await sb.from('thich').delete().match({truyen_id:id,user_id:me.id}):await sb.from('thich').insert({truyen_id:id}));setTimeout(ve,400)};
+  $('#chiase').onclick=async e=>{await navigator.clipboard.writeText(location.href);e.target.textContent='Đã chép'};
+  if($('#xt'))$('#xt').onclick=async()=>{if(confirm('Xóa truyện này?')){ok(await sb.from('truyen').delete().eq('id',id));location.hash=''}};
+  if($('#fc'))$('#fc').onsubmit=async e=>{e.preventDefault();e.submitter.disabled=true;ok(await sb.from('chuong').insert({...Object.fromEntries(new FormData(e.target)),truyen_id:id}));ve()};
+  $('#fb').onsubmit=async e=>{e.preventDefault();if(canDN())return;e.submitter.disabled=true;ok(await sb.from('binh_luan').insert({truyen_id:id,cha,noi_dung:e.target.noi_dung.value}));ve()};
+  app.querySelectorAll('[data-tl]').forEach(n=>n.onclick=()=>{cha=+n.dataset.tl;$('#dang_tl').textContent='Đang trả lời '+n.parentNode.querySelector('b').textContent;$('#fb textarea').focus()});
+  app.querySelectorAll('[data-xoa]').forEach(n=>n.onclick=async()=>{if(confirm('Xóa bình luận?')){ok(await sb.from('binh_luan').delete().eq('id',n.dataset.xoa));ve()}});
 }
-let co=+luu('co')||19;
-const datCo=()=>document.documentElement.style.setProperty('--co',co+'px');
-app.onclick=e=>{const d=+e.target.dataset.co;if(d){co=Math.min(28,Math.max(15,co+d));datCo();luu('co',co)}};
-function ve(){
-  const [id,so]=location.hash.slice(1).split('/');
-  const t=TRUYEN.find(x=>x.id===id);
-  if(!t)trangChu();else if(t.chuong[so-1])trangChuong(t,+so);else trangTruyen(t);
-  scrollTo(0,0);
+if(!sb||KEY_SB.startsWith('DAN_'))app.innerHTML='<p>Chưa cấu hình Supabase. Mở index.html, dán URL_SB và KEY_SB.</p>';
+else{
+  onhashchange=ve;
+  sb.auth.onAuthStateChange((_,s)=>setTimeout(async()=>{
+    me=s?.user||null; admin=me?!!(await sb.rpc('la_admin')).data:false; ve();
+  }));
 }
-const root=document.documentElement;
-root.classList.toggle('dark',luu('nen')?luu('nen')==='dark':matchMedia('(prefers-color-scheme: dark)').matches);
-document.getElementById('toi').onclick=()=>luu('nen',root.classList.toggle('dark')?'dark':'light');
-onhashchange=ve; datCo(); ve();
 </script>
 </body>
 </html>
