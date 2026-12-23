@@ -30,6 +30,22 @@ ol a{display:block;padding:10px 0;border-bottom:1px solid var(--line)}
 .tl{margin-left:32px}
 .bl p{margin:4px 0;white-space:pre-line}
 .tim{animation:dap .45s}
+
+main,header{max-width:1100px}
+.cot{display:grid;grid-template-columns:minmax(0,1fr) 260px;gap:28px;margin:20px 0 48px}
+h2.muc{font-size:1rem;border-bottom:2px solid var(--acc);padding-bottom:4px;margin:28px 0 14px}
+.bia{position:relative}.bia img{position:absolute;inset:0;width:100%;height:100%;object-fit:cover}
+.noi{grid-template-columns:repeat(4,1fr)}
+.chip{border-radius:20px;padding:3px 12px;margin:0 6px 6px 0;display:inline-block;border:1px solid var(--line);background:var(--card);font-size:.85rem}
+.chip.primary{background:var(--acc)}
+.ds{display:grid;grid-template-columns:repeat(auto-fill,minmax(240px,1fr));gap:10px}
+.hang{display:flex;gap:10px;background:var(--card);padding:8px;border-radius:8px;min-width:0;margin-bottom:8px;animation:len .4s both}
+.hang .bia{width:52px;flex:none;padding:0;font-size:0;align-self:start}
+.hang b,.hang div{display:block;overflow-wrap:anywhere;font-size:.9rem;line-height:1.4}
+.ct{display:flex;gap:20px;flex-wrap:wrap}.ct>.bia{width:180px;align-self:start}.ct>div{flex:1;min-width:220px}
+.so{display:grid;grid-template-columns:repeat(4,1fr);text-align:center;border-block:1px solid var(--line);margin:16px 0;padding:10px 0}
+select{font:inherit;padding:8px;border-radius:8px;background:var(--card);color:var(--ink);border:1px solid var(--line)}
+@media(max-width:720px){.cot{grid-template-columns:minmax(0,1fr)}.noi{grid-template-columns:repeat(2,1fr)}}
 @keyframes len{from{opacity:0;transform:translateY(14px)}}
 @keyframes dap{50%{transform:scale(1.25)}}
 @media(prefers-reduced-motion:reduce){*{animation:none!important;transition:none!important}}
@@ -48,7 +64,12 @@ const $=s=>document.querySelector(s), app=$('#app');
 const esc=s=>String(s??'').replace(/[&<>"]/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;'}[c]));
 const sb=URL_SB.startsWith('http')?supabase.createClient(URL_SB,KEY_SB):null;
 let me=null, admin=false, luot=0;
-const bia=t=>`<div class="bia" style="background:linear-gradient(160deg,hsl(${t.id*67%360} 55% 25%),hsl(${t.id*67%360+40} 60% 55%))">${esc(t.ten)}</div>`;
+const bia=t=>`<div class="bia" style="background:linear-gradient(160deg,hsl(${t.id*67%360} 55% 25%),hsl(${t.id*67%360+40} 60% 55%))">${t.bia_url?`<img src="${esc(t.bia_url)}" alt="" loading="lazy">`:esc(t.ten)}</div>`;
+const the=(t,i=0)=>`<a class="the" style="--i:${Math.min(i,10)}" href="#t/${t.id}">${bia(t)}<b>${esc(t.ten)}</b><div class="mut">${esc(t.chuong.at(-1)?.ten||'Chưa có chương')}</div></a>`;
+const hang=t=>`<a class="hang" href="#t/${t.id}">${bia(t)}<span><b>${esc(t.ten)}</b><div class="mut">${esc(t.chuong.at(-1)?.ten||'')}</div></span></a>`;
+const nhan=t=>t.the_loai.split(',').map(x=>x.trim()).filter(Boolean);
+const docLai=()=>{try{return JSON.parse(localStorage.getItem('vuadoc'))||[]}catch(e){return []}};
+const truong=(t={})=>`<input name="ten" placeholder="Tên truyện" maxlength="120" required value="${esc(t.ten)}"><input name="tac_gia" placeholder="Tác giả" maxlength="80" value="${esc(t.tac_gia)}"><input name="the_loai" placeholder="Thể loại, cách nhau bằng dấu phẩy" maxlength="40" value="${esc(t.the_loai)}"><input name="bia_url" type="url" pattern="https://.*" placeholder="Link ảnh bìa (https://...)" value="${esc(t.bia_url)}"><select name="trang_thai">${['Đang tiến hành','Đã hoàn thành','Tạm ngưng'].map(x=>`<option ${x===t.trang_thai?'selected':''}>${x}</option>`).join('')}</select><textarea name="mo_ta" placeholder="Tóm tắt" maxlength="1000" rows="4">${esc(t.mo_ta)}</textarea>`;
 const ok=r=>{if(r.error){alert('Không thực hiện được: '+r.error.message);throw r.error}return r.data};
 const canDN=()=>{if(!me)location.hash='tk';return !me};
 
@@ -61,10 +82,21 @@ async function ve(){
   if(trang==='tk')return taiKhoan(hien);
   if(trang==='dang'){if(!canDN())dangTruyen(hien);return}
   if(trang==='t')return xemTruyen(hien,+id,+so);
-  const ds=ok(await sb.from('truyen').select('*,thich(user_id),chuong(id)').order('created_at',{ascending:false}).limit(100));
-  if(!hien('<h1>Hôm nay đọc gì?</h1><input id="q" placeholder="Tìm theo tên hoặc thể loại"><div class="grid" id="ds"></div>'))return;
-  const loc=q=>$('#ds').innerHTML=ds.filter(t=>(t.ten+t.the_loai).toLowerCase().includes(q.toLowerCase())).map((t,i)=>`<a class="the" style="--i:${Math.min(i,10)}" href="#t/${t.id}">${bia(t)}<b>${esc(t.ten)}</b><div class="mut">♥ ${t.thich.length}, ${t.chuong.length} chương</div></a>`).join('')||'<p class="mut">Chưa có truyện nào. Hãy đăng truyện đầu tiên.</p>';
-  $('#q').oninput=e=>loc(e.target.value); loc('');
+  const ds=ok(await sb.from('truyen').select('*,chuong(id,ten)').order('id',{ascending:false}).order('id',{referencedTable:'chuong'}).limit(100));
+  const bl=ok(await sb.from('binh_luan').select('truyen_id,noi_dung,profiles(ten),truyen(ten)').order('id',{ascending:false}).limit(6));
+  const moi=[...ds].sort((a,b)=>(b.chuong.at(-1)?.id||0)-(a.chuong.at(-1)?.id||0));
+  const noi=[...ds].sort((a,b)=>b.luot_xem-a.luot_xem).slice(0,4);
+  const doc=docLai().map(i=>ds.find(t=>t.id===i)).filter(Boolean);
+  const loai=[...new Set(ds.flatMap(nhan))].slice(0,7);
+  if(!hien(`<input id="q" placeholder="Tìm tên truyện, tác giả, thể loại"><div class="cot"><div><h2 class="muc">Nổi bật</h2><div class="grid noi">${noi.map(the).join('')||'<p class="mut">Chưa có truyện nào.</p>'}</div>
+  <h2 class="muc">Khám phá ngẫu nhiên</h2><p>${loai.map(l=>`<button class="chip" data-l="${esc(l)}">${esc(l)}</button>`).join('')}</p><div class="ds" id="kp"></div>
+  <h2 class="muc">Mới cập nhật</h2><div class="grid" id="ds"></div></div>
+  <aside><h2 class="muc">Truyện vừa đọc</h2>${doc.map(hang).join('')||'<p class="mut">Bạn chưa đọc truyện nào.</p>'}<h2 class="muc">Bình luận gần đây</h2>${bl.map(b=>`<a class="hang" href="#t/${b.truyen_id}"><span><b>${esc(b.truyen.ten)}</b><div>${esc(b.noi_dung.slice(0,80))}</div><div class="mut">${esc(b.profiles.ten)}</div></span></a>`).join('')}</aside></div>`))return;
+  const tron=[...ds].sort(()=>Math.random()-.5);
+  const kp=l=>$('#kp').innerHTML=tron.filter(t=>!l||nhan(t).includes(l)).slice(0,9).map(hang).join('');
+  app.querySelectorAll('[data-l]').forEach(n=>n.onclick=()=>{const bat=!n.classList.contains('primary');app.querySelectorAll('[data-l]').forEach(x=>x.classList.remove('primary'));n.classList.toggle('primary',bat);kp(bat?n.dataset.l:'')});
+  const loc=q=>$('#ds').innerHTML=moi.filter(t=>(t.ten+' '+t.tac_gia+' '+t.the_loai).toLowerCase().includes(q.toLowerCase())).slice(0,24).map(the).join('')||'<p class="mut">Không tìm thấy truyện.</p>';
+  $('#q').oninput=e=>loc(e.target.value); kp(''); loc('');
 }
 function taiKhoan(hien){
   hien('<h1>Tài khoản</h1><form id="f"><input name="ten" placeholder="Tên hiển thị (khi đăng ký)" maxlength="40"><input name="email" type="email" placeholder="Email" required><input name="password" type="password" placeholder="Mật khẩu (ít nhất 6 ký tự)" minlength="6" required><button class="primary" value="vao">Đăng nhập</button> <button value="moi">Đăng ký</button></form>');
@@ -75,7 +107,7 @@ function taiKhoan(hien){
   };
 }
 function dangTruyen(hien){
-  hien('<h1>Đăng truyện</h1><form id="f"><input name="ten" placeholder="Tên truyện" maxlength="120" required><input name="the_loai" placeholder="Thể loại" maxlength="40"><textarea name="mo_ta" placeholder="Giới thiệu" maxlength="1000" rows="4"></textarea><button class="primary">Đăng truyện</button></form>');
+  hien(`<h1>Đăng truyện</h1><form id="f">${truong()}<button class="primary">Đăng truyện</button></form>`);
   $('#f').onsubmit=async e=>{e.preventDefault();e.submitter.disabled=true;
     const t=ok(await sb.from('truyen').insert(Object.fromEntries(new FormData(e.target))).select().single());
     location.hash='t/'+t.id;
@@ -85,16 +117,23 @@ async function xemTruyen(hien,id,so){
   const t=ok(await sb.from('truyen').select('*,profiles(ten),thich(user_id)').eq('id',id).single());
   const ch=ok(await sb.from('chuong').select().eq('truyen_id',id).order('id'));
   const c=ch[so-1];
+  try{localStorage.setItem('vuadoc',JSON.stringify([id,...docLai().filter(x=>x!==id)].slice(0,5)))}catch(e){}
+  if(!so&&!sessionStorage.getItem('x'+id)){sessionStorage.setItem('x'+id,1);sb.rpc('tang_xem',{tid:id}).then()}
   if(c){hien(`<a class="mut" href="#t/${id}">${esc(t.ten)}</a><h2>Chương ${so}: ${esc(c.ten)}</h2><div class="doc">${esc(c.noi_dung)}</div><p>${so>1?`<a class="btn" href="#t/${id}/${so-1}">Chương trước</a> `:''}${ch[so]?`<a class="btn" href="#t/${id}/${so+1}">Chương sau</a>`:''}</p>`);scrollTo(0,0);return}
   const bl=ok(await sb.from('binh_luan').select('*,profiles(ten)').eq('truyen_id',id).order('id'));
   const da=me&&t.thich.some(x=>x.user_id===me.id), chu=me&&t.user_id===me.id;
   const mot=(b,con)=>`<div class="bl ${con?'tl':''}"><b>${esc(b.profiles.ten)}</b><p>${esc(b.noi_dung)}</p>${con?'':`<button data-tl="${b.id}">Trả lời</button> `}${admin||me?.id===b.user_id?`<button data-xoa="${b.id}">Xóa</button>`:''}</div>`;
-  if(!hien(`<h1>${esc(t.ten)}</h1><p class="mut">Người đăng: ${esc(t.profiles.ten)}. ${esc(t.the_loai)}</p><p>${esc(t.mo_ta)}</p>
-  <button id="like" class="${da?'primary':''}">♥ Thích (${t.thich.length})</button> <button id="chiase">Chép link</button> ${chu||admin?'<button id="xt">Xóa truyện</button>':''}
-  <ol>${ch.map((c,i)=>`<li><a href="#t/${id}/${i+1}">${esc(c.ten)}</a></li>`).join('')}</ol>
-  ${chu?'<form id="fc"><h3>Thêm chương</h3><input name="ten" placeholder="Tên chương" maxlength="150" required><textarea name="noi_dung" rows="10" placeholder="Nội dung" maxlength="60000" required></textarea><button class="primary">Đăng chương</button></form>':''}
-  <h3>Bình luận (${bl.length})</h3><form id="fb"><p class="mut" id="dang_tl"></p><textarea name="noi_dung" maxlength="1000" placeholder="Viết bình luận" required></textarea><button class="primary">Gửi</button></form>
-  ${bl.filter(b=>!b.cha).map(b=>mot(b)+bl.filter(r=>r.cha===b.id).map(r=>mot(r,1)).join('')).join('')}`))return;
+  if(!hien(`<div class="cot"><div><div class="ct">${bia(t)}<div><h1 style="margin:0 0 8px">${esc(t.ten)}</h1>${nhan(t).map(l=>`<span class="chip">${esc(l)}</span>`).join('')}<p><b>Tác giả:</b> ${esc(t.tac_gia||'Chưa rõ')}<br><b>Tình trạng:</b> ${esc(t.trang_thai)}</p>
+  <button id="like" class="${da?'primary':''}">♥ ${t.thich.length}</button> <button id="ml">Mục lục</button> <button id="tl">Bàn luận</button> <button id="chiase">Chia sẻ</button></div></div>
+  <div class="so"><div><small class="mut">Lần cuối</small><br>${new Date(ch.at(-1)?.created_at||t.created_at).toLocaleDateString('vi-VN')}</div><div><small class="mut">Số từ</small><br>${ch.reduce((n,c)=>n+c.noi_dung.trim().split(/\s+/).length,0).toLocaleString('vi-VN')}</div><div><small class="mut">Số chương</small><br>${ch.length}</div><div><small class="mut">Lượt xem</small><br>${t.luot_xem}</div></div>
+  <h2 class="muc">Tóm tắt</h2><p style="white-space:pre-line">${esc(t.mo_ta)}</p><div id="muc">${[...new Set(ch.map(c=>c.tap))].map(tap=>`<h2 class="muc">${esc(tap)}</h2><ol>${ch.map((c,i)=>c.tap===tap?`<li><a href="#t/${id}/${i+1}">${esc(c.ten)}</a></li>`:'').join('')}</ol>`).join('')}</div>
+  ${chu?`<form id="fc"><h3>Thêm chương</h3><input name="tap" placeholder="Tên tập" maxlength="100" required value="${esc(ch.at(-1)?.tap||'Tập 1')}"><input name="ten" placeholder="Tên chương" maxlength="150" required><textarea name="noi_dung" rows="10" placeholder="Nội dung" maxlength="60000" required></textarea><button class="primary">Đăng chương</button></form><details><summary>Sửa thông tin truyện</summary><form id="fs">${truong(t)}<button class="primary">Lưu</button></form></details>`:''}
+  <h3 id="bl">Bình luận (${bl.length})</h3><form id="fb"><p class="mut" id="dang_tl"></p><textarea name="noi_dung" maxlength="1000" placeholder="Viết bình luận" required></textarea><button class="primary">Gửi</button></form>
+  ${bl.filter(b=>!b.cha).map(b=>mot(b)+bl.filter(r=>r.cha===b.id).map(r=>mot(r,1)).join('')).join('')}</div>
+  <aside><h2 class="muc">Người đăng</h2><p>${esc(t.profiles.ten)}</p>${chu||admin?'<button id="xt">Xóa truyện</button>':''}</aside></div>`))return;
+  $('#ml').onclick=()=>$('#muc').scrollIntoView({behavior:'smooth'});
+  $('#tl').onclick=()=>$('#bl').scrollIntoView({behavior:'smooth'});
+  if($('#fs'))$('#fs').onsubmit=async e=>{e.preventDefault();ok(await sb.from('truyen').update(Object.fromEntries(new FormData(e.target))).eq('id',id));ve()};
   let cha=null;
   $('#like').onclick=async e=>{if(canDN())return;e.target.disabled=true;e.target.classList.add('tim');
     ok(da?await sb.from('thich').delete().match({truyen_id:id,user_id:me.id}):await sb.from('thich').insert({truyen_id:id}));setTimeout(ve,400)};
